@@ -1,0 +1,262 @@
+/* From Uiverse.io by Uncannopotato69 - https://uiverse.io/Uncannopotato69/tough-earwig-63
+MIT License, Copyright (c) Uncannopotato69, Uncannopotato69 */
+
+/* From Uiverse.io by AatreyuShau */
+.loader {
+  scale: 0.75;
+  position: relative;
+  width: 200px;
+  height: 200px;
+  translate: 10px -20px;
+}
+
+.loader svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.head {
+  translate: 27px -30px;
+  z-index: 3;
+  animation: bob 1s infinite ease-in;
+}
+
+.bod {
+  translate: 0px 30px;
+  z-index: 3;
+  animation: bob 1s infinite ease-in-out;
+}
+
+.legr {
+  translate: 75px 135px;
+  z-index: 0;
+  animation: rstep 1s infinite ease-in;
+
+}
+
+.legr {
+  animation-delay: 0.45s;
+}
+
+.legl {
+  translate: 33px 155px;
+  z-index: 3;
+  animation: lstep 1s infinite ease-in;
+}
+
+@keyframes bob {
+  0% {
+    transform: translateY(0) rotate(3deg);
+  }
+
+  5% {
+    transform: translateY(0) rotate(3deg);
+  }
+
+  25% {
+    transform: translateY(5px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+
+  70% {
+    transform: translateY(5px) rotate(0deg);
+  }
+
+  100% {
+    transform: translateY(0) rotate(3deg);
+  }
+}
+
+@keyframes lstep {
+  0% {
+    transform: translateY(0) rotate(-5deg);
+  }
+
+  33% {
+    transform: translateY(-15px) translate(32px) rotate(35deg);
+  }
+
+  66% {
+    transform: translateY(0) translate(25px) rotate(-25deg);
+  }
+
+  100% {
+    transform: translateY(0) rotate(-5deg);
+  }
+}
+
+@keyframes rstep {
+  0% {
+    transform: translateY(0) translate(0px) rotate(-5deg);
+  }
+
+  33% {
+    transform: translateY(-10px) translate(30px) rotate(35deg);
+  }
+
+  66% {
+    transform: translateY(0) translate(20px) rotate(-25deg);
+  }
+
+  100% {
+    transform: translateY(0) translate(0px) rotate(-5deg);
+  }
+}
+
+.gnd {
+  translate: -140px 0;
+  rotate: 10deg;
+  z-index: -1;
+  filter: blur(0.5px) drop-shadow(1px 3px 5px #000000);
+  opacity: 0.25;
+  animation: gndScroll 5s infinite linear;
+}
+
+@keyframes gndScroll {
+  0% {
+    transform: translateY(25px) translate(50px);
+    opacity: 0;
+  }
+
+  33% {
+    opacity: 0.25;
+  }
+
+  66% {
+    opacity: 0.25;
+  }
+
+  to {
+    transform: translateY(-50px) translate(-100px);
+    opacity: 0;
+  }
+}
+
+.tunnel {
+  width: 45%;
+  min-width: 240px;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+  height: 3rem;
+  mask-image: linear-gradient(to right,
+      rgba(35, 32, 32, 0),
+      rgba(0, 0, 0, 1) 20%,
+      rgba(0, 0, 0, 1) 80%,
+      rgba(0, 0, 0, 0));
+  -webkit-mask-image: linear-gradient(to right,
+      rgba(0, 0, 0, 0),
+      rgba(0, 0, 0, 1) 20%,
+      rgba(0, 0, 0, 1) 80%,
+      rgba(0, 0, 0, 0));
+}
+
+.tunnelTrack {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  gap: 3rem;
+  animation: tunnelMove 14s linear infinite;
+  white-space: nowrap;
+}
+
+.tunnelText {
+  font-family: monospace;
+  font-size: 2rem;
+}
+
+@keyframes tunnelMove {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tunnelTrack {
+    animation: none;
+  }
+}
+
+.page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.25rem;
+  padding: 3rem 1rem;
+  background: #000000;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.heading {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.75rem, 4.5vw, 3rem);
+  font-weight: 500;
+  text-align: center;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+.walker {
+  position: relative;
+  width: 220px;
+  height: 180px;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+
+.countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.date {
+  font-family: monospace;
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+  letter-spacing: 0.15em;
+  color: #e6e6e6;
+}
+
+.units {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.75rem, 3vw, 2rem);
+}
+
+.unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.25rem;
+}
+
+.value {
+  font-family: monospace;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font-family: monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9a9a9a;
+  margin-top: 0.35rem;
+}

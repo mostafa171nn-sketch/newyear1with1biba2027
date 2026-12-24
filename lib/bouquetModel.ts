@@ -26,6 +26,15 @@ function wrapperRadiusAt(t: number): number {
   return WRAPPER_BASE_RADIUS + (WRAPPER_TOP_RADIUS - WRAPPER_BASE_RADIUS) * eased;
 }
 
+function tuckStemPointInsideWrapper(point: THREE.Vector3, margin: number): THREE.Vector3 {
+  if (point.y > WRAPPER_TOP) return point.clone();
+  const t = THREE.MathUtils.clamp((point.y - WRAPPER_BOTTOM) / (WRAPPER_TOP - WRAPPER_BOTTOM), 0, 1);
+  const radius = Math.max(0.06, wrapperRadiusAt(t) + 0.02 - margin);
+  const norm = Math.hypot(point.x / radius, point.z / (radius * WRAPPER_DEPTH));
+  const scale = norm > 1 ? 1 / norm : 1;
+  return new THREE.Vector3(point.x * scale, point.y, point.z * scale);
+}
+
 interface AnimTarget {
   obj: THREE.Object3D;
   fromPos: THREE.Vector3;
@@ -696,13 +705,47 @@ export function buildBouquetModel(compact: boolean, variant: BouquetVariant = "w
       THREE.MathUtils.lerp(stemBase.y, stemTip.y, 0.72),
       THREE.MathUtils.lerp(stemBase.z, stemTip.z, 0.72)
     );
-    const worldStemCurve = new THREE.CatmullRomCurve3([stemBase, stemControlA, stemControlB, stemTip]);
-    const localStemCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      stemControlA.clone().sub(stemBase),
-      stemControlB.clone().sub(stemBase),
-      stemTip.clone().sub(stemBase),
-    ]);
+    const originalStemCurve = new THREE.CatmullRomCurve3([stemBase, stemControlA, stemControlB, stemTip]);
+    let stemProtrudes = false;
+    for (let sample = 0; sample <= 120; sample++) {
+      const point = originalStemCurve.getPointAt(sample / 120);
+      if (point.y > WRAPPER_TOP) continue;
+      const t = THREE.MathUtils.clamp((point.y - WRAPPER_BOTTOM) / (WRAPPER_TOP - WRAPPER_BOTTOM), 0, 1);
+      const radius = wrapperRadiusAt(t) + 0.04;
+      if (Math.hypot(point.x / radius, point.z / (radius * WRAPPER_DEPTH)) > 0.82) {
+        stemProtrudes = true;
+        break;
+      }
+    }
+    const tuckedA = stemProtrudes ? tuckStemPointInsideWrapper(stemControlA, 0.14) : stemControlA;
+    const tuckedB = stemProtrudes ? tuckStemPointInsideWrapper(stemControlB, 0.14) : stemControlB;
+    const stemPoints: THREE.Vector3[] = [stemBase, tuckedA, tuckedB, stemTip];
+    if (stemProtrudes) {
+      const rimTarget = WRAPPER_TOP - 0.06;
+      let rimPoint: THREE.Vector3 | null = null;
+      let rimDistance = Infinity;
+      for (let sample = 0; sample <= 200; sample++) {
+        const point = originalStemCurve.getPointAt(sample / 200);
+        if (point.y <= WRAPPER_TOP) {
+          const distance = Math.abs(point.y - rimTarget);
+          if (distance < rimDistance) {
+            rimDistance = distance;
+            rimPoint = point;
+          }
+        }
+      }
+      if (rimPoint) {
+        const insertAt = [stemBase, stemControlA, stemControlB, stemTip].findIndex((point) => point.y > WRAPPER_TOP);
+        stemPoints.splice(
+          insertAt < 0 ? stemPoints.length : insertAt,
+          0,
+          tuckStemPointInsideWrapper(rimPoint, 0.16)
+        );
+      }
+    }
+    const localStemCurve = new THREE.CatmullRomCurve3(
+      stemPoints.map((point, index) => (index === 0 ? new THREE.Vector3(0, 0, 0) : point.clone().sub(stemBase)))
+    );
     const stem = new THREE.Mesh(
       createTaperedTube(localStemCurve, 0.026 * flower.size, 0.018 * flower.size, compact ? 24 : 32, 8),
       stemMaterials[flowerIndex % stemMaterials.length]
