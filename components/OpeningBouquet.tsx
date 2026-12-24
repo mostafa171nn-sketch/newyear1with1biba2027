@@ -1,9 +1,11 @@
 ﻿"use client";
 
 import { useRef, type MutableRefObject } from "react";
+import dynamic from "next/dynamic";
 import type { BouquetVariant } from "@/lib/bouquetModel";
-import BouquetCanvas from "./BouquetCanvas";
 import ForYouText from "./ForYouText";
+
+const BouquetCanvas = dynamic(() => import("./BouquetCanvas"), { ssr: false });
 
 type Props = {
   progressRef: MutableRefObject<number>;

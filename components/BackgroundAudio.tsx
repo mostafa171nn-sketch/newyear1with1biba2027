@@ -43,5 +43,5 @@ export default function BackgroundAudio() {
     };
   }, []);
 
-  return <audio id={AUDIO_ID} ref={audioRef} src={AUDIO_SRC} loop preload="auto" playsInline />;
+  return <audio id={AUDIO_ID} ref={audioRef} src={AUDIO_SRC} loop preload="none" playsInline />;
 }

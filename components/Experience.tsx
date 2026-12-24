@@ -1,21 +1,23 @@
 ﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { clamp } from "@/lib/animationEngine";
 import { OPENING_PALETTE } from "@/lib/colorPalette";
 import type { BouquetVariant } from "@/lib/bouquetModel";
-import OpeningBouquet from "./OpeningBouquet";
 import { unlockBackgroundAudio } from "./BackgroundAudio";
-import CinematicTransition from "./CinematicTransition";
-import AsciiPortrait from "./AsciiPortrait";
 import GiftButton from "./GiftButton";
-import AsciiGarden from "./AsciiGarden";
-import ChristmasTreeOverlay from "./ChristmasTreeOverlay";
 import ParticleSystem from "./ParticleSystem";
 import BirthdayMessage from "./BirthdayMessage";
 import ReplayButton from "./ReplayButton";
-import GiftFireworks from "./GiftFireworks";
+
+const OpeningBouquet = dynamic(() => import("./OpeningBouquet"), { ssr: false });
+const CinematicTransition = dynamic(() => import("./CinematicTransition"), { ssr: false });
+const AsciiPortrait = dynamic(() => import("./AsciiPortrait"), { ssr: false });
+const AsciiGarden = dynamic(() => import("./AsciiGarden"), { ssr: false });
+const ChristmasTreeOverlay = dynamic(() => import("./ChristmasTreeOverlay"), { ssr: false });
+const GiftFireworks = dynamic(() => import("./GiftFireworks"), { ssr: false });
 
 type Phase =
   | "OPENING"
@@ -171,6 +173,35 @@ const [phase, setPhase] = useState<Phase>("OPENING");
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [enter, runId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const schedule = (fn: () => void, delay: number) => {
+      const id = window.setTimeout(() => {
+        if (cancelled) return;
+        if ("requestIdleCallback" in window) {
+          (window as Window & { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback(fn);
+        } else {
+          fn();
+        }
+      }, delay);
+      return () => window.clearTimeout(id);
+    };
+    const cancels: (() => void)[] = [];
+    if (phase === "BOUQUET_FORMATION" || phase === "FOR_YOU_TEXT") {
+      cancels.push(schedule(() => void import("./AsciiPortrait"), 3500));
+      cancels.push(schedule(() => void import("./CinematicTransition"), 4000));
+    }
+    if (phase === "CAMERA_PULLBACK" || phase === "PORTRAIT_FORMATION" || phase === "GIFT_READY") {
+      cancels.push(schedule(() => void import("./AsciiGarden"), 2500));
+      cancels.push(schedule(() => void import("./ChristmasTreeOverlay"), 3000));
+      cancels.push(schedule(() => void import("./GiftFireworks"), 3500));
+    }
+    return () => {
+      cancelled = true;
+      cancels.forEach((cancel) => cancel());
+    };
+  }, [phase]);
 
   const onButterflyClick = useCallback(() => {
     unlockBackgroundAudio();

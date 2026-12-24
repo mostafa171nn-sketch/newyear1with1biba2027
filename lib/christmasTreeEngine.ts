@@ -593,6 +593,7 @@ export function createChristmasTree(canvas: HTMLCanvasElement, { progressRef, co
   const clock = new THREE.Clock();
   let elapsed = 0;
   let frameId = 0;
+  let pulseFrame = 0;
   let disposed = false;
 
   const render = () => {
@@ -620,7 +621,7 @@ export function createChristmasTree(canvas: HTMLCanvasElement, { progressRef, co
         if (reveal) reveal.value = foliageReveal;
       }
     }
-    if (baseColors && lightColors && baseColors.instanceColor) {
+    if (baseColors && lightColors && baseColors.instanceColor && pulseFrame++ % 2 === 0) {
       for (let i = 0; i < lightColors.length; i += 1) {
         const pulse = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(elapsed * 3.2 + i * 1.71));
         pulseColor.copy(lightColors[i]).multiplyScalar(pulse);

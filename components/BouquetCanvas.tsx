@@ -38,9 +38,11 @@ export default function BouquetCanvas({
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
 
-    const maxDpr = Math.min(window.devicePixelRatio || 1, compact ? 1.15 : 1.4);
-    const minDpr = compact ? 0.75 : 0.9;
+    const maxDpr = Math.min(window.devicePixelRatio || 1, compact ? 1.6 : 1.4);
+    const minDpr = 1;
     let dpr = maxDpr;
     renderer.setPixelRatio(dpr);
 
@@ -54,7 +56,9 @@ export default function BouquetCanvas({
 
     const animatables = model.animatables;
     const completedAnimatables = new WeakSet<THREE.Object3D>();
+    let completedCount = 0;
     const dirtyPetalInstances = new Set<THREE.InstancedMesh>();
+    const markInstanceDirty = (mesh: THREE.InstancedMesh) => dirtyPetalInstances.add(mesh);
     const butterflyTarget = new THREE.Vector3(0, 0.35, 6);
     const butterflyWorldPos = new THREE.Vector3();
 
@@ -66,7 +70,7 @@ export default function BouquetCanvas({
       if (a.instance) {
         a.obj.updateMatrixWorld(true);
         a.instance.mesh.setMatrixAt(a.instance.index, a.obj.matrixWorld);
-        dirtyPetalInstances.add(a.instance.mesh);
+        markInstanceDirty(a.instance.mesh);
       }
     });
     dirtyPetalInstances.forEach((mesh) => {
@@ -143,9 +147,12 @@ export default function BouquetCanvas({
         if (a.instance) {
           a.obj.updateMatrixWorld(true);
           a.instance.mesh.setMatrixAt(a.instance.index, a.obj.matrixWorld);
-          dirtyPetalInstances.add(a.instance.mesh);
+          markInstanceDirty(a.instance.mesh);
         }
-        if (t >= 1) completedAnimatables.add(a.obj);
+        if (t >= 1 && !completedAnimatables.has(a.obj)) {
+          completedAnimatables.add(a.obj);
+          completedCount++;
+        }
       });
       dirtyPetalInstances.forEach((mesh) => {
         mesh.instanceMatrix.needsUpdate = true;
@@ -154,7 +161,7 @@ export default function BouquetCanvas({
 
       if (sampleFrames >= 45) {
         const averageFrameMs = sampleDuration / sampleFrames;
-        if (averageFrameMs > 28 && dpr > minDpr) {
+        if (averageFrameMs > 32 && dpr > minDpr) {
           dpr = Math.max(minDpr, dpr - 0.1);
         } else if (averageFrameMs < 18 && dpr < maxDpr) {
           dpr = Math.min(maxDpr, dpr + 0.05);
@@ -214,6 +221,9 @@ export default function BouquetCanvas({
       );
       camera.lookAt(target);
 
+      if (completedCount < animatables.length || (be > 0.02 && sampleFrames % 6 === 0)) {
+        renderer.shadowMap.needsUpdate = true;
+      }
       renderer.render(scene, camera);
 
       const hit = butterflyHitRef?.current;
@@ -254,5 +264,5 @@ export default function BouquetCanvas({
     };
   }, [compact, progressRef, textProgressRef, cameraRef, variant, butterflyHitRef]);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full origin-center" aria-hidden />;
+  return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full origin-center" data-stage="bouquet" aria-hidden />;
 }
