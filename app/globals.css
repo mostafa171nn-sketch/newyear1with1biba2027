@@ -1,0 +1,63 @@
+﻿@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #000000;
+  --cyan: #6ff7ff;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #000;
+  color: #fff;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: 'Avenir Next', 'Segoe UI', 'Helvetica Neue', sans-serif;
+  background: #000;
+}
+
+* { box-sizing: border-box; }
+
+canvas { display: block; }
+
+.glow-text {
+  text-shadow: 0 0 10px rgba(120, 250, 255, 0.9), 0 0 30px rgba(77, 234, 255, 0.7), 0 0 60px rgba(77, 234, 255, 0.35);
+}
+
+.soft-vignette {
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.75) 100%);
+}
+
+.butterfly-hit {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.butterfly-hit::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 9999px;
+  border: 1px solid rgba(135, 217, 255, 0);
+  opacity: 0;
+  transition: opacity 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  pointer-events: none;
+}
+
+.butterfly-hit:hover::after,
+.butterfly-hit:focus-visible::after {
+  opacity: 1;
+  border-color: rgba(135, 217, 255, 0.38);
+  box-shadow: 0 0 18px rgba(135, 217, 255, 0.22);
+  animation: butterfly-hint 2s ease-in-out infinite;
+}
+
+@keyframes butterfly-hint {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
