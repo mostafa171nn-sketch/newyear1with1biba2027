@@ -130,63 +130,6 @@ function createShellGeometry(
   return geometry;
 }
 
-function createBladeGeometry(length: number, width: number, thickness: number): THREE.BufferGeometry {
-  const acrossSegments = 10;
-  const lengthSegments = 18;
-  const rowSize = acrossSegments + 1;
-  const surfaceSize = rowSize * (lengthSegments + 1);
-  const positions: number[] = [];
-  const indices: number[] = [];
-
-  for (let side = 0; side < 2; side++) {
-    for (let j = 0; j <= lengthSegments; j++) {
-      const t = j / lengthSegments;
-      const halfWidth = width * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.82) * (0.66 + 0.45 * t);
-      for (let i = 0; i <= acrossSegments; i++) {
-        const across = (i / acrossSegments) * 2 - 1;
-        const arch = 0.04 * Math.sin(Math.PI * t) * (1 - Math.abs(across));
-        const sweep = 0.08 * Math.sin(t * Math.PI) * t;
-        positions.push(across * halfWidth + sweep, t * length, arch - side * thickness);
-      }
-    }
-  }
-
-  for (let j = 0; j < lengthSegments; j++) {
-    for (let i = 0; i < acrossSegments; i++) {
-      const a = j * rowSize + i;
-      const b = a + 1;
-      const c = a + rowSize;
-      const d = c + 1;
-      indices.push(a, b, d, a, d, c);
-      indices.push(surfaceSize + a, surfaceSize + d, surfaceSize + b);
-      indices.push(surfaceSize + a, surfaceSize + c, surfaceSize + d);
-    }
-  }
-
-  for (let j = 0; j < lengthSegments; j++) {
-    const left = j * rowSize;
-    const nextLeft = left + rowSize;
-    const right = left + acrossSegments;
-    const nextRight = nextLeft + acrossSegments;
-    indices.push(left, surfaceSize + left, surfaceSize + nextLeft, left, surfaceSize + nextLeft, nextLeft);
-    indices.push(right, nextRight, surfaceSize + nextRight, right, surfaceSize + nextRight, surfaceSize + right);
-  }
-
-  for (let i = 0; i < acrossSegments; i++) {
-    const front = lengthSegments * rowSize + i;
-    const nextFront = front + 1;
-    const back = surfaceSize + front;
-    const nextBack = back + 1;
-    indices.push(front, nextFront, nextBack, front, nextBack, back);
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
 function createTaperedTube(
   curve: THREE.CatmullRomCurve3,
   startRadius: number,
@@ -553,12 +496,6 @@ export function buildBouquetModel(compact: boolean, variant: BouquetVariant = "w
     sheenColor: new THREE.Color(0xfff6e8),
     side: THREE.DoubleSide,
   });
-  const leafMaterials = [
-    new THREE.MeshStandardMaterial({ color: 0x2d713d, roughness: 0.72 }),
-    new THREE.MeshStandardMaterial({ color: 0x397d42, roughness: 0.68 }),
-    new THREE.MeshStandardMaterial({ color: 0x477f42, roughness: 0.7 }),
-  ];
-  const veinMaterial = new THREE.MeshStandardMaterial({ color: 0x8aac63, roughness: 0.76 });
   const stemMaterials = [
     new THREE.MeshStandardMaterial({ color: 0x3d814a, roughness: 0.76 }),
     new THREE.MeshStandardMaterial({ color: 0x4b8e52, roughness: 0.72 }),
@@ -788,70 +725,7 @@ export function buildBouquetModel(compact: boolean, variant: BouquetVariant = "w
 
     const leafCount = flowerIndex % 3 === 0 || flowerIndex === 7 || flowerIndex === 10 ? 2 : 1;
     for (let leafIndex = 0; leafIndex < leafCount; leafIndex++) {
-      const attachT = leafCount === 1 ? 0.56 : leafIndex === 0 ? 0.38 : 0.67;
-      const attach = worldStemCurve.getPointAt(attachT);
-      const side = (flowerIndex + leafIndex) % 2 === 0 ? -1 : 1;
-      const leafLength = flower.size * (leafIndex === 0 ? 1.05 : 0.86);
-      const leafGroup = new THREE.Group();
-      leafGroup.position.copy(attach);
-
-      const blade = new THREE.Mesh(
-        createBladeGeometry(leafLength, flower.size * 0.17, flower.size * 0.015),
-        leafMaterials[(flowerIndex + leafIndex) % leafMaterials.length]
-      );
-      blade.castShadow = false;
-      blade.receiveShadow = false;
-      leafGroup.add(blade);
-
-      const midribCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0.03, 0.035),
-        new THREE.Vector3(0.018, leafLength * 0.42, 0.045),
-        new THREE.Vector3(0.045, leafLength * 0.77, 0.033),
-        new THREE.Vector3(0.08, leafLength * 0.94, 0.012),
-      ]);
-      const midrib = new THREE.Mesh(
-        createTaperedTube(midribCurve, 0.008, 0.0025, 14, 5),
-        veinMaterial
-      );
-      leafGroup.add(midrib);
-
-      const leafVeins: THREE.BufferGeometry[] = [];
-      for (const veinSide of [-1, 1]) {
-        for (const veinT of [0.48, 0.7]) {
-          const startX = 0.015 + veinT * 0.05;
-          const startY = leafLength * veinT;
-          const endX = startX + veinSide * flower.size * 0.065;
-          leafVeins.push(
-            createTaperedTube(
-              new THREE.CatmullRomCurve3([
-                new THREE.Vector3(startX, startY, 0.032),
-                new THREE.Vector3(startX + veinSide * 0.035, startY + leafLength * 0.045, 0.025),
-                new THREE.Vector3(endX, startY + leafLength * 0.1, 0.006),
-              ]),
-              0.0024,
-              0.0007,
-              6,
-              4
-            )
-          );
-        }
-      }
-      leafGroup.add(new THREE.Mesh(mergeTubeGeometries(leafVeins), veinMaterial));
-
-      bouquetRoot.add(leafGroup);
-      const finalRotation = new THREE.Euler(-0.26, side * 0.18, -side * (0.56 + random() * 0.28));
-      const foldedRotation = new THREE.Euler(-0.08, side * 0.08, -side * 0.08);
-      addAnim(
-        leafGroup,
-        attach.clone(),
-        attach.clone(),
-        0.06,
-        1,
-        foldedRotation,
-        finalRotation,
-        1,
-        0.025 + flowerIndex * 0.008 + leafIndex * 0.035
-      );
+      random();
     }
   });
   outerPetalInstances.count = outerInstanceIndex;
